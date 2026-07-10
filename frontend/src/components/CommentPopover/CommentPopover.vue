@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { EventItem } from '../../types/domain'
+import type { EventItem, ReservationStatus } from '../../types/domain'
 import { RESERVATION_STATUS_LABELS } from '../../types/domain'
-import { useCreateReservation, useDeleteReservation } from '../../composables/useReservations'
+import { useCreateReservation, useDeleteReservation, useUpdateReservation } from '../../composables/useReservations'
 import { useUpdateEvent } from '../../composables/useEvents'
 
 const props = defineProps<{ event: EventItem }>()
 
 const { mutate: createReservation } = useCreateReservation()
+const { mutate: updateReservation } = useUpdateReservation()
 const { mutate: deleteReservation } = useDeleteReservation()
 const { mutate: updateEvent } = useUpdateEvent()
+
+const RESERVATION_STATUS_OPTIONS = Object.keys(RESERVATION_STATUS_LABELS) as ReservationStatus[]
 
 const newName = ref('')
 const newContact = ref('')
@@ -47,6 +50,25 @@ function removeReservation(id: number) {
   deleteReservation(id)
 }
 
+function updateReservationName(id: number, value: string) {
+  if (!value.trim()) return
+  updateReservation({ id, input: { attendeeName: value.trim() } })
+}
+
+function updateReservationContact(id: number, value: string) {
+  if (!value.trim()) return
+  updateReservation({ id, input: { contact: value.trim() } })
+}
+
+function updateReservationPartySize(id: number, value: number) {
+  if (!value || value < 1) return
+  updateReservation({ id, input: { partySize: value } })
+}
+
+function updateReservationStatus(id: number, value: ReservationStatus) {
+  updateReservation({ id, input: { status: value } })
+}
+
 function saveMemo() {
   if (memo.value !== (props.event.memo ?? '')) {
     updateEvent({ id: props.event.id, input: { memo: memo.value } })
@@ -60,17 +82,46 @@ function saveMemo() {
       <h4>登録者情報</h4>
       <ul v-if="event.reservations.length > 0" class="reservation-list">
         <li v-for="reservation in event.reservations" :key="reservation.id">
-          <span class="name">{{ reservation.attendeeName }}</span>
-          <span class="party">{{ reservation.partySize }}名</span>
-          <span class="status">{{ RESERVATION_STATUS_LABELS[reservation.status] }}</span>
-          <button type="button" class="remove" @click="removeReservation(reservation.id)">×</button>
+          <div class="reservation-row">
+            <input
+              class="name-input"
+              type="text"
+              :value="reservation.attendeeName"
+              @change="updateReservationName(reservation.id, ($event.target as HTMLInputElement).value)"
+            />
+            <input
+              class="party-input-inline"
+              type="number"
+              min="1"
+              :value="reservation.partySize"
+              @change="updateReservationPartySize(reservation.id, Number(($event.target as HTMLInputElement).value))"
+            />
+            <select
+              class="status-select"
+              :value="reservation.status"
+              @change="updateReservationStatus(reservation.id, ($event.target as HTMLSelectElement).value as ReservationStatus)"
+            >
+              <option v-for="status in RESERVATION_STATUS_OPTIONS" :key="status" :value="status">
+                {{ RESERVATION_STATUS_LABELS[status] }}
+              </option>
+            </select>
+            <button type="button" class="remove" @click="removeReservation(reservation.id)">×</button>
+          </div>
+          <div class="reservation-row contact-row">
+            <input
+              class="contact-input"
+              type="email"
+              :value="reservation.contact"
+              @change="updateReservationContact(reservation.id, ($event.target as HTMLInputElement).value)"
+            />
+          </div>
         </li>
       </ul>
       <p v-else class="empty">登録者はまだいません</p>
 
       <div class="add-form">
         <input v-model="newName" type="text" placeholder="氏名" />
-        <input v-model="newContact" type="text" placeholder="連絡先" />
+        <input v-model="newContact" type="email" placeholder="連絡先（メールアドレス）" />
         <input v-model.number="newPartySize" type="number" min="1" class="party-input" />
         <button type="button" @click="addReservation">追加</button>
       </div>
@@ -90,7 +141,7 @@ function saveMemo() {
   top: 100%;
   left: 0;
   margin-top: 4px;
-  width: 280px;
+  width: 360px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 10px;
@@ -119,24 +170,53 @@ section + section {
   margin: 0 0 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .reservation-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reservation-row {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
 }
 
-.name {
-  flex: 1;
+.reservation-row input,
+.reservation-row select {
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  padding: 3px 5px;
+  min-width: 0;
 }
 
-.party,
-.status {
+.name-input {
+  flex: 1;
+  font-weight: 600;
+}
+
+.party-input-inline {
+  flex: 0 0 40px;
+}
+
+.status-select {
+  flex: 0 0 auto;
+}
+
+.contact-row {
+  padding-left: 2px;
+}
+
+.contact-input {
+  flex: 1;
   color: var(--color-text-muted);
-  font-size: 11px;
 }
 
 .remove {
