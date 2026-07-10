@@ -9,7 +9,16 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: [] }>()
 
-const toAddress = ref('guest@example.com')
+const contactOptions = computed(() =>
+  props.event.reservations
+    .filter((reservation) => reservation.contact)
+    .map((reservation) => ({
+      label: `${reservation.attendeeName}（${reservation.contact}）`,
+      value: reservation.contact as string,
+    })),
+)
+
+const toAddress = ref(contactOptions.value[0]?.value ?? 'guest@example.com')
 const fromAddress = ref('organizer@example.com')
 const isSent = ref(false)
 
@@ -34,8 +43,13 @@ function handleSend() {
         <input v-model="fromAddress" type="email" :disabled="isSent" />
       </label>
       <label>
-        送信先（架空）
-        <input v-model="toAddress" type="email" :disabled="isSent" />
+        送信先
+        <select v-if="contactOptions.length > 1" v-model="toAddress" :disabled="isSent">
+          <option v-for="option in contactOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+        <input v-else v-model="toAddress" type="email" :disabled="isSent" />
       </label>
 
       <div class="url-box">
@@ -99,7 +113,8 @@ label {
   color: var(--color-text-muted);
 }
 
-input {
+input,
+select {
   border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 6px 8px;
