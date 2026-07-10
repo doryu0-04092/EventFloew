@@ -1,6 +1,6 @@
 export type EventStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'DONE'
 export type LocationTag = 'TOKYO' | 'OSAKA' | 'FUKUOKA' | 'NAGOYA'
-export type TimeTag = 'MORNING' | 'NOON' | 'NIGHT'
+export type TimeTag = 'MORNING' | 'NIGHT'
 export type EventTypeTag = 'SEMINAR' | 'NETWORKING' | 'EXHIBITION'
 export type ReservationStatus = 'CONFIRMED' | 'CANCELLED' | 'WAITLISTED'
 
@@ -74,7 +74,6 @@ export const LOCATION_LABELS: Record<LocationTag, string> = {
 
 export const TIME_LABELS: Record<TimeTag, string> = {
   MORNING: '朝',
-  NOON: '昼',
   NIGHT: '夜',
 }
 
