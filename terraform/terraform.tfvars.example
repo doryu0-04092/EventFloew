@@ -1,0 +1,24 @@
+# このファイルをコピーして terraform.tfvars を作成し、各自の値に書き換えてください。
+# cp terraform.tfvars.example terraform.tfvars
+# terraform.tfvars は .gitignore 対象のためコミットされません。
+
+aws_region  = "ap-northeast-1"
+aws_profile = "default"
+
+ssh_public_key_path = "~/.ssh/id_rsa.pub"
+
+# 自分のグローバルIPを確認して指定すること(例: curl https://checkip.amazonaws.com)
+ssh_allowed_cidr = "203.0.113.10/32"
+
+# アプリの唯一の管理者アカウントのメールアドレス(必須)
+admin_email = "admin@example.com"
+
+# enable_http_ingress はデフォルトtrue(80番ポートでフロントエンドを公開するため)。
+# enable_http_ingress = false
+
+# 3000番(バックエンド直接公開)は動作確認用。デフォルトfalseのまま
+# enable_app_port_ingress = false
+
+# RDS関連(db_instance_class/db_allocated_storage/db_engine_version/db_name/db_username)は
+# デフォルト値のままでよければ指定不要。パスワードはrandom_passwordで自動生成されるため設定不要。
+# db_instance_class = "db.t3.micro"
