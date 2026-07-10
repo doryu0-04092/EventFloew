@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+enum EventStatus {
+  SCHEDULED
+  IN_PROGRESS
+  DONE
+}
+
+enum LocationTag {
+  TOKYO
+  OSAKA
+  FUKUOKA
+  NAGOYA
+}
+
+enum TimeTag {
+  MORNING
+  NOON
+  NIGHT
+}
+
+enum EventTypeTag {
+  SEMINAR
+  NETWORKING
+  EXHIBITION
+}
+
+model Event {
+  id             Int            @id @default(autoincrement())
+  title          String
+  startAt        DateTime
+  status         EventStatus    @default(SCHEDULED)
+  locationTag    LocationTag?
+  timeTag        TimeTag?
+  eventTypeTag   EventTypeTag?
+  memo           String?        @db.Text
+  showOnTimeline Boolean        @default(false)
+  displayOrder   Int
+  deletedAt      DateTime?
+  reservations   Reservation[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+enum ReservationStatus {
+  CONFIRMED
+  CANCELLED
+  WAITLISTED
+}
+
+model Reservation {
+  id           Int               @id @default(autoincrement())
+  eventId      Int
+  event        Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  attendeeName String
+  contact      String?
+  partySize    Int               @default(1)
+  status       ReservationStatus @default(CONFIRMED)
+  createdAt    DateTime          @default(now())
+}
+
+model TagImage {
+  id       Int    @id @default(autoincrement())
+  category String
+  value    String
+  s3Key    String
+
+  @@unique([category, value])
+}

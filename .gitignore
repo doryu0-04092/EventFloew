@@ -1,0 +1,29 @@
+.claude/
+.vscode/
+
+# Node
+node_modules/
+backend/dist/
+frontend/dist/
+*.log
+npm-debug.log*
+
+# Env
+.env
+.env.local
+backend/.env
+frontend/.env
+
+# Prisma
+backend/prisma/migrations/dev.db*
+
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/*.tfvars
+terraform/crash.log
+terraform/crash.*.log
+terraform/tfplan
+terraform/*.tfplan
