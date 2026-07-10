@@ -9,6 +9,7 @@ import ConfirmDialog from '../ConfirmDialog/ConfirmDialog.vue'
 import MailModal from '../MailModal/MailModal.vue'
 import MailConfirmModal from '../MailModal/MailConfirmModal.vue'
 import { useDeleteEvent, useToggleTimeline, useUpdateEvent } from '../../composables/useEvents'
+import { onClickOutside } from '../../utils/onClickOutside'
 
 const props = defineProps<{
   event: EventItem
@@ -19,11 +20,14 @@ const { mutate: updateEvent } = useUpdateEvent()
 const { mutate: toggleTimeline } = useToggleTimeline()
 const { mutate: deleteEvent } = useDeleteEvent()
 
-const isHovered = ref(false)
+const cardRef = ref<HTMLElement | null>(null)
+const showCommentPopover = ref(false)
 const showDeleteConfirm = ref(false)
 const showMailModal = ref(false)
 const showMailConfirm = ref(false)
 const mailBodyDraft = ref('')
+
+onClickOutside(cardRef, () => (showCommentPopover.value = false))
 
 const dateValue = computed({
   get: () => new Date(props.event.startAt).toISOString().slice(0, 10),
@@ -46,10 +50,18 @@ function proceedToConfirm(bodyText: string) {
 </script>
 
 <template>
-  <div class="card" @mouseenter="isHovered = true" @mouseleave="isHovered = false">
+  <div ref="cardRef" class="card">
     <div class="row top">
       <span class="title">{{ event.title }}</span>
       <div class="icons">
+        <button
+          type="button"
+          class="icon-btn"
+          title="コメント（登録者情報・メモ）"
+          @click="showCommentPopover = !showCommentPopover"
+        >
+          💬
+        </button>
         <button type="button" class="icon-btn" title="案内を送る" @click="showMailModal = true">
           ✉
         </button>
@@ -97,7 +109,7 @@ function proceedToConfirm(bodyText: string) {
       />
     </div>
 
-    <CommentPopover v-if="isHovered" :event="event" />
+    <CommentPopover v-if="showCommentPopover" :event="event" />
 
     <Teleport to="body">
       <ConfirmDialog
