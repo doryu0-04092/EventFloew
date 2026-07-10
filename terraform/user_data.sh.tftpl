@@ -1,0 +1,87 @@
+#!/bin/bash
+set -eux
+
+# パッケージ最新化
+dnf update -y
+
+# Docker Engine インストール(Amazon Linux 2023公式リポジトリに含まれる)
+# aws-cliはAmazon Linux 2023のAMIにプリインストール済みのためdnfでは入れない
+dnf install -y docker git
+
+# スワップファイル追加(1GB): t3.micro(メモリ1GiB)でのNode/Viteビルド時のOOM対策
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=1024
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# Docker Compose プラグイン(CLIプラグイン形式)のインストール
+# dnfリポジトリに含まれないため GitHub Releases から直接取得する
+mkdir -p /usr/local/lib/docker/cli-plugins
+DOCKER_COMPOSE_VERSION="v2.29.7"
+curl -SL "https://github.com/docker/compose/releases/download/$${DOCKER_COMPOSE_VERSION}/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# Docker サービスの有効化・起動
+systemctl enable --now docker
+
+# ec2-userをdockerグループに追加(再ログイン後に反映)
+usermod -aG docker ec2-user
+
+# 動作確認用ログ出力
+docker --version >> /var/log/user-data-docker-version.log
+docker compose version >> /var/log/user-data-docker-version.log
+
+# --- アプリのデプロイ ---
+
+# 秘匿情報をSSM Parameter Store(SecureString)から取得
+DB_PASSWORD=$(aws ssm get-parameter \
+  --name "${db_password_parameter_name}" \
+  --with-decryption \
+  --region "${aws_region}" \
+  --query Parameter.Value \
+  --output text)
+
+JWT_SECRET=$(aws ssm get-parameter \
+  --name "${jwt_secret_parameter_name}" \
+  --with-decryption \
+  --region "${aws_region}" \
+  --query Parameter.Value \
+  --output text)
+
+ADMIN_PASSWORD=$(aws ssm get-parameter \
+  --name "${admin_password_parameter_name}" \
+  --with-decryption \
+  --region "${aws_region}" \
+  --query Parameter.Value \
+  --output text)
+
+# EC2自身のパブリックIPを取得(CORS/メールURL用)
+PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)
+
+APP_DIR=/opt/eventflow
+rm -rf "$APP_DIR"
+git clone --branch "${deploy_branch}" --depth 1 "${repo_url}" "$APP_DIR"
+
+cat > "$APP_DIR/.env" <<ENV_EOF
+DATABASE_URL=mysql://${rds_user}:$DB_PASSWORD@${rds_host}:${rds_port}/${rds_name}
+JWT_SECRET=$JWT_SECRET
+ADMIN_EMAIL=${admin_email}
+ADMIN_PASSWORD=$ADMIN_PASSWORD
+AWS_REGION=${aws_region}
+S3_BUCKET_NAME=${s3_bucket_name}
+FRONTEND_ORIGIN=http://$PUBLIC_IP
+FRONTEND_BASE_URL=http://$PUBLIC_IP
+ENV_EOF
+chmod 600 "$APP_DIR/.env"
+
+cd "$APP_DIR"
+docker compose -f docker-compose.prod.yml up -d --build
+
+# 初回のみ管理者・タグ画像プリセットをシード
+docker compose -f docker-compose.prod.yml exec -T backend npx prisma db seed
+
+docker compose -f docker-compose.prod.yml ps >> /var/log/user-data-docker-version.log
