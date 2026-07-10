@@ -58,67 +58,69 @@ function proceedToConfirm(bodyText: string) {
 </script>
 
 <template>
-  <div ref="cardRef" class="card" @mouseenter="isCommentHovered = true" @mouseleave="isCommentHovered = false">
-    <div class="row top">
-      <span class="title">{{ event.title }}</span>
-      <div class="icons">
-        <button
-          type="button"
-          class="icon-btn"
-          :class="{ pinned: isCommentPinned }"
-          title="コメント（登録者情報・メモ）をピン留め"
-          @click="isCommentPinned = !isCommentPinned"
-        >
-          💬
-        </button>
-        <button type="button" class="icon-btn" title="案内を送る" @click="showMailModal = true">
-          ✉
-        </button>
-        <button type="button" class="icon-btn danger" title="削除" @click="showDeleteConfirm = true">
-          🗑
-        </button>
+  <div ref="cardRef" class="card">
+    <div class="card-content" @mouseenter="isCommentHovered = true" @mouseleave="isCommentHovered = false">
+      <div class="row top">
+        <span class="title">{{ event.title }}</span>
+        <div class="icons">
+          <button
+            type="button"
+            class="icon-btn"
+            :class="{ pinned: isCommentPinned }"
+            title="コメント（登録者情報・メモ）をピン留め"
+            @click="isCommentPinned = !isCommentPinned"
+          >
+            💬
+          </button>
+          <button type="button" class="icon-btn" title="案内を送る" @click="showMailModal = true">
+            ✉
+          </button>
+          <button type="button" class="icon-btn danger" title="削除" @click="showDeleteConfirm = true">
+            🗑
+          </button>
+        </div>
+      </div>
+
+      <div class="row middle">
+        <input v-model="dateValue" type="date" class="date-input" :class="{ past: isPastDate }" />
+        <StatusPicker
+          :model-value="event.status"
+          @update:model-value="(status) => updateEvent({ id: event.id, input: { status } })"
+        />
+      </div>
+
+      <div class="row bottom">
+        <div class="tags">
+          <TagPicker
+            :model-value="event.locationTag"
+            :options="LOCATION_LABELS"
+            placeholder="場所"
+            @update:model-value="(value) => updateEvent({ id: event.id, input: { locationTag: value as any } })"
+          />
+          <TagPicker
+            :model-value="event.timeTag"
+            :options="TIME_LABELS"
+            placeholder="時間"
+            @update:model-value="(value) => updateEvent({ id: event.id, input: { timeTag: value as any } })"
+          />
+          <TagPicker
+            :model-value="event.eventTypeTag"
+            :options="EVENT_TYPE_LABELS"
+            placeholder="内容"
+            @update:model-value="(value) => updateEvent({ id: event.id, input: { eventTypeTag: value as any } })"
+          />
+        </div>
+        <input
+          type="checkbox"
+          class="timeline-checkbox"
+          :checked="event.showOnTimeline"
+          title="時系列パネルに表示する"
+          @change="toggleTimeline({ id: event.id, showOnTimeline: ($event.target as HTMLInputElement).checked })"
+        />
       </div>
     </div>
 
-    <div class="row middle">
-      <input v-model="dateValue" type="date" class="date-input" :class="{ past: isPastDate }" />
-      <StatusPicker
-        :model-value="event.status"
-        @update:model-value="(status) => updateEvent({ id: event.id, input: { status } })"
-      />
-    </div>
-
-    <div class="row bottom">
-      <div class="tags">
-        <TagPicker
-          :model-value="event.locationTag"
-          :options="LOCATION_LABELS"
-          placeholder="場所"
-          @update:model-value="(value) => updateEvent({ id: event.id, input: { locationTag: value as any } })"
-        />
-        <TagPicker
-          :model-value="event.timeTag"
-          :options="TIME_LABELS"
-          placeholder="時間"
-          @update:model-value="(value) => updateEvent({ id: event.id, input: { timeTag: value as any } })"
-        />
-        <TagPicker
-          :model-value="event.eventTypeTag"
-          :options="EVENT_TYPE_LABELS"
-          placeholder="内容"
-          @update:model-value="(value) => updateEvent({ id: event.id, input: { eventTypeTag: value as any } })"
-        />
-      </div>
-      <input
-        type="checkbox"
-        class="timeline-checkbox"
-        :checked="event.showOnTimeline"
-        title="時系列パネルに表示する"
-        @change="toggleTimeline({ id: event.id, showOnTimeline: ($event.target as HTMLInputElement).checked })"
-      />
-    </div>
-
-    <CommentPopover v-if="showCommentPopover" :event="event" />
+    <CommentPopover v-if="showCommentPopover" :event="event" :read-only="!isCommentPinned" />
 
     <Teleport to="body">
       <ConfirmDialog
@@ -153,8 +155,11 @@ function proceedToConfirm(bodyText: string) {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 10px;
-  padding: 12px;
   box-shadow: var(--shadow-card);
+}
+
+.card-content {
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;

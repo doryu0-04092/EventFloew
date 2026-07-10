@@ -5,7 +5,7 @@ import { RESERVATION_STATUS_LABELS } from '../../types/domain'
 import { useCreateReservation, useDeleteReservation, useUpdateReservation } from '../../composables/useReservations'
 import { useUpdateEvent } from '../../composables/useEvents'
 
-const props = defineProps<{ event: EventItem }>()
+const props = defineProps<{ event: EventItem; readOnly?: boolean }>()
 
 const { mutate: createReservation } = useCreateReservation()
 const { mutate: updateReservation } = useUpdateReservation()
@@ -87,6 +87,7 @@ function saveMemo() {
               class="name-input"
               type="text"
               :value="reservation.attendeeName"
+              :disabled="readOnly"
               @change="updateReservationName(reservation.id, ($event.target as HTMLInputElement).value)"
             />
             <input
@@ -94,24 +95,27 @@ function saveMemo() {
               type="number"
               min="1"
               :value="reservation.partySize"
+              :disabled="readOnly"
               @change="updateReservationPartySize(reservation.id, Number(($event.target as HTMLInputElement).value))"
             />
             <select
               class="status-select"
               :value="reservation.status"
+              :disabled="readOnly"
               @change="updateReservationStatus(reservation.id, ($event.target as HTMLSelectElement).value as ReservationStatus)"
             >
               <option v-for="status in RESERVATION_STATUS_OPTIONS" :key="status" :value="status">
                 {{ RESERVATION_STATUS_LABELS[status] }}
               </option>
             </select>
-            <button type="button" class="remove" @click="removeReservation(reservation.id)">×</button>
+            <button v-if="!readOnly" type="button" class="remove" @click="removeReservation(reservation.id)">×</button>
           </div>
           <div class="reservation-row contact-row">
             <input
               class="contact-input"
               type="email"
               :value="reservation.contact"
+              :disabled="readOnly"
               @change="updateReservationContact(reservation.id, ($event.target as HTMLInputElement).value)"
             />
           </div>
@@ -119,7 +123,7 @@ function saveMemo() {
       </ul>
       <p v-else class="empty">登録者はまだいません</p>
 
-      <div class="add-form">
+      <div v-if="!readOnly" class="add-form">
         <input v-model="newName" type="text" placeholder="氏名" />
         <input v-model="newContact" type="email" placeholder="連絡先（メールアドレス）" />
         <input v-model.number="newPartySize" type="number" min="1" class="party-input" />
@@ -130,7 +134,7 @@ function saveMemo() {
 
     <section>
       <h4>自由メモ</h4>
-      <textarea v-model="memo" rows="3" placeholder="メモを入力" @blur="saveMemo"></textarea>
+      <textarea v-model="memo" rows="3" placeholder="メモを入力" :disabled="readOnly" @blur="saveMemo"></textarea>
     </section>
   </div>
 </template>
@@ -195,6 +199,15 @@ section + section {
   font-size: 12px;
   padding: 3px 5px;
   min-width: 0;
+}
+
+.reservation-row input:disabled,
+.reservation-row select:disabled,
+textarea:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text);
+  opacity: 1;
 }
 
 .name-input {
