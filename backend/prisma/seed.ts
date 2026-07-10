@@ -9,11 +9,10 @@ const TAG_IMAGES: Array<{ category: string; value: string; s3Key: string }> = [
   { category: 'LOCATION', value: 'FUKUOKA', s3Key: 'tag-images/location-fukuoka.jpg' },
   { category: 'LOCATION', value: 'NAGOYA', s3Key: 'tag-images/location-nagoya.jpg' },
   { category: 'TIME', value: 'MORNING', s3Key: 'tag-images/time-morning.jpg' },
-  { category: 'TIME', value: 'NOON', s3Key: 'tag-images/time-noon.jpg' },
   { category: 'TIME', value: 'NIGHT', s3Key: 'tag-images/time-night.jpg' },
   { category: 'EVENT_TYPE', value: 'SEMINAR', s3Key: 'tag-images/event-type-seminar.jpg' },
   { category: 'EVENT_TYPE', value: 'NETWORKING', s3Key: 'tag-images/event-type-networking.jpg' },
-  { category: 'EVENT_TYPE', value: 'EXHIBITION', s3Key: 'tag-images/event-type-exhibition.jpg' },
+  { category: 'EVENT_TYPE', value: 'EXHIBITION', s3Key: 'tag-images/event-type-exhibition.webp' },
 ];
 
 async function main() {
@@ -39,6 +38,12 @@ async function main() {
       create: image,
     });
   }
+
+  await prisma.tagImage.deleteMany({
+    where: {
+      NOT: TAG_IMAGES.map((image) => ({ category: image.category, value: image.value })),
+    },
+  });
 }
 
 main()

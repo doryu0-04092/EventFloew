@@ -32,7 +32,6 @@ enum LocationTag {
 
 enum TimeTag {
   MORNING
-  NOON
   NIGHT
 }
 
