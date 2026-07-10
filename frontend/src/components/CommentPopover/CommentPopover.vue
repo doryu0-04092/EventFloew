@@ -14,6 +14,7 @@ const { mutate: updateEvent } = useUpdateEvent()
 const newName = ref('')
 const newContact = ref('')
 const newPartySize = ref(1)
+const reservationError = ref('')
 
 const memo = ref(props.event.memo ?? '')
 watch(
@@ -24,12 +25,16 @@ watch(
 )
 
 function addReservation() {
-  if (!newName.value.trim()) return
+  if (!newName.value.trim() || !newContact.value.trim() || !newPartySize.value || newPartySize.value < 1) {
+    reservationError.value = '氏名・連絡先・人数は全て必須です'
+    return
+  }
+  reservationError.value = ''
   createReservation({
     eventId: props.event.id,
     input: {
       attendeeName: newName.value.trim(),
-      contact: newContact.value.trim() || undefined,
+      contact: newContact.value.trim(),
       partySize: newPartySize.value,
     },
   })
@@ -69,6 +74,7 @@ function saveMemo() {
         <input v-model.number="newPartySize" type="number" min="1" class="party-input" />
         <button type="button" @click="addReservation">追加</button>
       </div>
+      <p v-if="reservationError" class="error">{{ reservationError }}</p>
     </section>
 
     <section>
@@ -145,6 +151,12 @@ section + section {
   color: var(--color-text-muted);
   font-size: 12px;
   margin: 0 0 8px;
+}
+
+.error {
+  color: var(--color-danger);
+  font-size: 11px;
+  margin: 6px 0 0;
 }
 
 .add-form {

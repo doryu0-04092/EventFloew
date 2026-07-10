@@ -11,8 +11,14 @@ const emit = defineEmits<{ close: [] }>()
 
 const toAddress = ref('guest@example.com')
 const fromAddress = ref('organizer@example.com')
+const isSent = ref(false)
 
 const eventUrl = computed(() => `${window.location.origin}/events/${props.event.id}`)
+
+function handleSend() {
+  isSent.value = true
+  setTimeout(() => emit('close'), 1200)
+}
 </script>
 
 <template>
@@ -25,11 +31,11 @@ const eventUrl = computed(() => `${window.location.origin}/events/${props.event.
 
       <label>
         送信元（架空）
-        <input v-model="fromAddress" type="email" />
+        <input v-model="fromAddress" type="email" :disabled="isSent" />
       </label>
       <label>
         送信先（架空）
-        <input v-model="toAddress" type="email" />
+        <input v-model="toAddress" type="email" :disabled="isSent" />
       </label>
 
       <div class="url-box">
@@ -42,7 +48,12 @@ const eventUrl = computed(() => `${window.location.origin}/events/${props.event.
         <p>{{ bodyText }}</p>
       </div>
 
-      <button type="button" class="close" @click="emit('close')">閉じる</button>
+      <p v-if="isSent" class="sent-feedback">✓ 送信しました（デモ）</p>
+
+      <div class="actions">
+        <button type="button" class="close" @click="emit('close')">閉じる</button>
+        <button type="button" class="send" :disabled="isSent" @click="handleSend">送信</button>
+      </div>
     </div>
   </div>
 </template>
@@ -123,13 +134,40 @@ code {
   white-space: pre-wrap;
 }
 
+.sent-feedback {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .close {
-  align-self: flex-end;
   border: 1px solid var(--color-border);
   background: transparent;
   color: var(--color-text);
   border-radius: 6px;
   padding: 8px 14px;
   font-size: 13px;
+}
+
+.send {
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.send:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 </style>
