@@ -37,6 +37,12 @@ const dateValue = computed({
   },
 })
 
+const isPastDate = computed(() => {
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  return new Date(props.event.startAt) < startOfToday
+})
+
 function confirmDelete() {
   deleteEvent(props.event.id)
   showDeleteConfirm.value = false
@@ -72,7 +78,7 @@ function proceedToConfirm(bodyText: string) {
     </div>
 
     <div class="row middle">
-      <input v-model="dateValue" type="date" class="date-input" />
+      <input v-model="dateValue" type="date" class="date-input" :class="{ past: isPastDate }" />
       <StatusPicker
         :model-value="event.status"
         @update:model-value="(status) => updateEvent({ id: event.id, input: { status } })"
@@ -196,6 +202,12 @@ function proceedToConfirm(bodyText: string) {
   font-size: 12px;
   background: var(--color-surface);
   color: var(--color-text);
+}
+
+.date-input.past {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  font-weight: 600;
 }
 
 .bottom {
