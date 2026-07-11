@@ -191,8 +191,9 @@ resource "aws_security_group_rule" "rds_egress_all" {
 resource "random_password" "db" {
   length  = 20
   special = true
-  # RDSのパスワードで使用不可な文字を除外
-  override_special = "!#$%^&*()-_=+[]{}<>:?"
+  # DATABASE_URL(mysql://user:password@host...)にそのまま埋め込むため、
+  # URLの予約文字(#?%:@/等)を含まない記号だけを許可する
+  override_special = "-_."
 }
 
 resource "aws_db_instance" "main" {
@@ -213,6 +214,7 @@ resource "aws_db_instance" "main" {
 
   publicly_accessible = false
   multi_az            = false
+  apply_immediately   = true
 
   skip_final_snapshot = true
   deletion_protection = false

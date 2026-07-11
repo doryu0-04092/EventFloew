@@ -39,7 +39,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "npx prisma migrate deploy && npx prisma db seed && node dist/main.js"
+    command: sh -c "npx prisma migrate deploy && node dist/seed.js && node dist/main.js"
 
   frontend:
     build:

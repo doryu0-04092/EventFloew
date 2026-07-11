@@ -81,7 +81,7 @@ chmod 600 "$APP_DIR/.env"
 cd "$APP_DIR"
 docker compose -f docker-compose.prod.yml up -d --build
 
-# 初回のみ管理者・タグ画像プリセットをシード
-docker compose -f docker-compose.prod.yml exec -T backend npx prisma db seed
+# 初回のみ管理者・タグ画像プリセットをシード(本番イメージにts-nodeを含まないため、事前コンパイル済みのdist/seed.jsを直接実行する)
+docker compose -f docker-compose.prod.yml exec -T backend node dist/seed.js
 
 docker compose -f docker-compose.prod.yml ps >> /var/log/user-data-docker-version.log
